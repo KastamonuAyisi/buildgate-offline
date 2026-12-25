@@ -86,7 +86,10 @@ Syntactic acceptance does not establish that a target exists or is installed.
 | --- | --- |
 | 0 | `preconditions_met`: only the eight caller-declared checks agree. Help also returns 0. Never use exit 0 to dispatch execution. |
 | 1 | HOLD: blocked, incompatible, missing or unknown facts. |
-| 2 | Invalid CLI input; fixed diagnostic on stderr. |
+| 2 | Invalid CLI input; fixed diagnostic on stderr when writable. |
+| 3 | Output could not be delivered; fixed diagnostic on stderr when writable. Discard any partial report. |
+
+A closed pipe or full output destination returns 3 rather than a panic or readiness success. A closed stderr cannot replace the failure status.
 
 Overall precedence: blocked > incompatible > missing > unknown >
 preconditions_met. See `tests/readiness.rs` for complete synthetic declarations.

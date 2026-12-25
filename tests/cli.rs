@@ -187,3 +187,107 @@ fn real_entrypoint_single_word_and_malformed_targets_are_invalid() {
         assert!(result.stdout.is_empty());
     }
 }
+
+// /dev/full is a Linux output sink that consistently rejects writes.
+// This tests actual process exit behavior, not a simulated readiness fact.
+#[cfg(target_os = "linux")]
+#[test]
+fn real_entrypoint_output_failure_is_controlled_for_help_hold_and_complete() {
+    use std::fs::OpenOptions;
+    let commit = "a".repeat(40);
+    let lock = "b".repeat(64);
+    let config = "c".repeat(64);
+    let target = "x86_64-unknown-linux-gnu";
+    let receipt = format!(
+        "{commit}:{lock}:1.95.0:1.95.0:{target}:{config}:{}",
+        "d".repeat(64)
+    );
+    let hold = [
+        "--required-rustc",
+        "1.95.0",
+        "--required-cargo",
+        "1.95.0",
+        "--policy",
+        "exact",
+        "--target",
+        target,
+        "--config-sha",
+        config.as_str(),
+        "--rustc",
+        "missing",
+        "--cargo",
+        "missing",
+    ];
+    let complete = [
+        "--required-rustc",
+        "1.95.0",
+        "--required-cargo",
+        "1.95.0",
+        "--policy",
+        "exact",
+        "--target",
+        target,
+        "--config-sha",
+        config.as_str(),
+        "--rustc",
+        "1.95.0",
+        "--cargo",
+        "1.95.0",
+        "--expected-commit",
+        commit.as_str(),
+        "--observed-commit",
+        commit.as_str(),
+        "--expected-lock",
+        lock.as_str(),
+        "--observed-lock",
+        lock.as_str(),
+        "--cache",
+        receipt.as_str(),
+        "--authority",
+        receipt.as_str(),
+        "--resources",
+        receipt.as_str(),
+        "--trust",
+        receipt.as_str(),
+    ];
+    for args in [&["--help"][..], &hold[..], &complete[..]] {
+        let sink = OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("Linux /dev/full");
+        let out = Command::new(env!("CARGO_BIN_EXE_buildgate"))
+            .args(args)
+            .stdout(sink)
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(3));
+        assert!(out.stdout.is_empty());
+        assert_eq!(out.stderr, b"BuildGate: unable to write complete output\n");
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn real_entrypoint_unwritable_diagnostics_do_not_panic_or_change_failure_code() {
+    use std::fs::OpenOptions;
+    let sink = || {
+        OpenOptions::new()
+            .write(true)
+            .open("/dev/full")
+            .expect("Linux /dev/full")
+    };
+    let invalid = Command::new(env!("CARGO_BIN_EXE_buildgate"))
+        .args(["--unknown", "value"])
+        .stderr(sink())
+        .output()
+        .unwrap();
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(invalid.stdout.is_empty());
+    let help = Command::new(env!("CARGO_BIN_EXE_buildgate"))
+        .arg("--help")
+        .stdout(sink())
+        .stderr(sink())
+        .output()
+        .unwrap();
+    assert_eq!(help.status.code(), Some(3));
+}

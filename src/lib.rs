@@ -597,7 +597,7 @@ impl Invocation {
     }
 }
 
-pub const HELP: &str = "BuildGate 0.1.2 — caller-declared offline Rust preconditions only
+pub const HELP: &str = "BuildGate 0.1.3 — caller-declared offline Rust preconditions only
 Usage: buildgate --required-rustc X.Y.Z --required-cargo X.Y.Z
   --policy exact|minimum --target BUILTIN-STYLE-TARGET --config-sha SHA256 [facts]
 Facts (omitted = unknown):
@@ -613,6 +613,6 @@ Each receipt is commit:lock_sha:rustc:cargo:target:config_sha:receipt_sha
 Target syntax requires at least two nonempty hyphen-delimited tokens; custom specs unsupported.
 A receipt is caller-declared and unverified, not an authorization token.
 PRECONDITIONS_MET is not a build or test result, nor permission to execute.
-Exit: 0 preconditions_met (or help, never dispatch); 1 HOLD; 2 malformed arguments.
+Exit: 0 preconditions_met (or help, never dispatch); 1 HOLD; 2 malformed arguments; 3 output failure.
 No network, files, secrets, tool invocation, or installs by BuildGate.
 ";
